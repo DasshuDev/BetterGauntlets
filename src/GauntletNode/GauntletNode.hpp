@@ -9,7 +9,7 @@ struct Fields {
     cocos2d::CCParticleSystemQuad* m_gradientParticles = nullptr;
 };
 public:
-    static gd::string frameForType(GauntletType type);
+    static std::string frameForType(GauntletType type);
     void generateNode();
 
 };

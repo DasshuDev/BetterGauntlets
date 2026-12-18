@@ -24,6 +24,8 @@ bool LeaderboardPopup::init(float width, float height, char const* bg) {
     m_loadingCircle->setPosition(m_size / 2);
     m_loadingCircle->setVisible(false);
     m_loadingCircle->ignoreAnchorPointForPosition(false);
+    auto rotateAction = CCRepeatForever::create(CCRotateBy::create(1, 360));
+    m_loadingCircle->runAction(rotateAction);
     m_mainLayer->addChild(m_loadingCircle, 10);
 
     auto syncMenu = CCMenu::create();
@@ -209,6 +211,7 @@ void LeaderboardPopup::buildList() {
 
     auto scroll = ScrollLayer::create(m_listLayer->getContentSize(), true, true);
     scroll->m_contentLayer->addChild(m_entryList);
+    scroll->ignoreAnchorPointForPosition(true);
     m_listLayer->addChild(scroll);
 
     int rank = 1;

@@ -47,7 +47,7 @@ public:
     web::WebFuture update(GauntletEditData const& data);
     web::WebFuture remove(int id);
     web::WebFuture setFeatured(int id);
-    web::WebFuture uploadIcon(std::filesystem::path const& path);
+    web::WebFuture uploadIcon(asp::fs::Path const& path);
     web::WebFuture fetchRoles();
 
     bool isLoggedIn() const;

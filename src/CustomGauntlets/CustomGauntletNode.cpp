@@ -265,6 +265,14 @@ void CustomGauntletNode::applyIconTexture(CCTexture2D* tex) {
     shadow->setOpacity(50);
     shadow->setPosition({icon->getPositionX(), icon->getPositionY() - 10});
 
+    // the icon can arrive after the list applied its shader (e.g. the edge fade), so it takes the placeholder's
+    if (auto ph = container->getChildByIDRecursive("icon-placeholder")) {
+        if (auto program = ph->getShaderProgram()) {
+            icon->setShaderProgram(program);
+            shadow->setShaderProgram(program);
+        }
+    }
+
     if (auto ph = container->getChildByIDRecursive("icon-placeholder")) ph->removeFromParent();
     if (auto phs = container->getChildByIDRecursive("icon-placeholder-shadow")) phs->removeFromParent();
     container->addChild(shadow);

@@ -1,14 +1,14 @@
 {
-	"geode": "5.10.1",
+	"geode": "6.0.0",
 	"gd": {
-		"win": "2.2081",
-		"android": "2.2081",
-		"mac": "2.2081",
-		"ios": "2.2081"
+		"win": "2.2091",
+		"android": "2.2091",
+		"mac": "2.2091",
+		"ios": "2.2091"
 	},
 	"id": "dasshu.better-gauntlets",
 	"name": "Better Gauntlets",
-	"version": "v2.0.9",
+	"version": "v2.0.10",
 	"developer": "DasshuDev",
 	"description": "Give life to the Lost Gauntlets!",
 	"links": {
@@ -55,10 +55,12 @@
 		}
 	},
 	"dependencies": {
-		"geode.node-ids": {"version": ">=1.23.3", "required": true},
-		"alphalaneous.alphas-ui-pack": {"version": ">=1.0.0", "required": true},
-		"dasshu.badgified": {"version": ">=1.0.0", "required": true},
-		"alk.better-touch-prio": {"version": ">=v1.0.20", "required": true}
+		"geode.node-ids": {"version": ">=1.25.0", "required": true},
+		"alphalaneous.alphas-ui-pack": {"version": ">=1.5.0-beta.5", "required": true},
+		"dasshu.badgified": {"version": ">=1.0.5", "required": true},
+		"dankmeme.argon": {"version": ">=v2.0.0-beta.1", "required": true},
+		"arcticwoof.currency-reward-api": {"version": ">=1.0.5", "required": true},
+		"dasshu.card-collection-api": {"version": ">=1.0.0", "required": false}
 	},
 	"settings": {
 
@@ -76,14 +78,14 @@
 
 		"toggle-cl-sprite": {
 			"name": "New Gauntlet Button Texture",
-			"description": "Changes the button texture for the Gauntlets in CreatorLayer to showcase the Gauntlets added by <cc>Better Gauntlets</c>. Use this if you prefer the vanilla texture, or are using a texture pack.",
+			"description": "Changes the button texture for the Gauntlets in CreatorLayer to showcase the Gauntlets added by <cc>Better Gauntlets</c>. Use this if you prefer the vanilla texture.",
 			"type": "bool",
 			"default": true
 		},
 
 		"unreleased-gauntlets": {
 			"name": "Unreleased Gauntlets",
-			"description": "Shows <cg>every Gauntlet</c> in the Gauntlet list, including ones that <cr>haven't been released</c> by RobTop yet. Unreleased Gauntlets use a <cy>placeholder level set</c>.\n\nYou'll need to <cj>reload</c> the layer to see changes (exit and re-enter the Gauntlet Screen).",
+			"description": "Shows <cg>every Gauntlet</c> in the Gauntlet list, including ones that <cr>haven't been released</c> by RobTop yet. \n\nYou'll need to <cj>reload</c> the layer to see changes (exit and re-enter the Gauntlet Screen).",
 			"type": "bool",
 			"default": false
 		},
@@ -127,14 +129,9 @@
 			"default": false
 		},
 
-        "account": {
-			"name": "Account Stats",
-			"type": "title"
-		},
-
 		"reset-stats": {
 			"name": "Reset Stats",
-			"description": "Resets your <cy>Crystal</c> and <cg>Coin</c> totals and <cc>custom Gauntlet completions</c> back to <cr>default (0)</c>, and syncs the reset to the server immediately.",
+			"description": "Resets your <cy>Crystal</c> and <cg>Coin</c> totals and <cc>custom Gauntlet completions</c> back to <cr>default (0)</c>, and syncs the reset to the server immediately, and cannot be undone.",
 			"type": "custom:reset-stats"
 		}
 	},

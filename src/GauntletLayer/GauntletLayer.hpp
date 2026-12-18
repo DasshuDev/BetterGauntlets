@@ -118,6 +118,6 @@ protected:
     void editFutureGauntlet();
     void editUtopiaGauntlet();
     void editLoveGauntlet();
-    // void editDualityGauntlet();
-    // void editParadoxGauntlet();
+    void editDualityGauntlet();
+    void editParadoxGauntlet();
 };

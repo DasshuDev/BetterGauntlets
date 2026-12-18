@@ -14,10 +14,122 @@
 #include <Geode/ui/Layout.hpp>
 #include <Geode/ui/SimpleAxisLayout.hpp>
 #include <alphalaneous.alphas-ui-pack/include/API.hpp>
-#include <argon/argon.hpp>
+#include <dankmeme.argon/argon.hpp>
 #include <cctype>
 
 using namespace geode::prelude;
+
+namespace {
+
+// Fades whatever is drawn with it out towards the left and right screen edges.
+// textured: for sprites, batch nodes and particles (position/texCoord/color);
+// otherwise for color-only nodes such as CCLayerColor/CCLayerGradient (position/color).
+CCGLProgram* createFade(bool textured, float left, float right, float fadeWidth, float screenWidth) {
+    constexpr auto vertex = R"(
+        #ifndef GL_ES
+        #define mediump
+        #define lowp
+        #endif
+        attribute vec4 a_position;
+        attribute vec4 a_color;
+        varying lowp vec4 v_color;
+        varying mediump float v_screenX;
+        #ifdef FADE_TEXTURED
+        attribute vec2 a_texCoord;
+        varying mediump vec2 v_texCoord;
+        #endif
+
+        void main() {
+            gl_Position = CC_MVPMatrix * a_position;
+            v_color = a_color;
+            v_screenX = gl_Position.x / gl_Position.w;
+            #ifdef FADE_TEXTURED
+            v_texCoord = a_texCoord;
+            #endif
+        }
+    )";
+    constexpr auto fragment = R"(
+        #ifdef GL_ES
+        precision mediump float;
+        #else
+        #define mediump
+        #define lowp
+        #endif
+        varying lowp vec4 v_color;
+        varying mediump float v_screenX;
+        uniform vec2 u_edges;
+        uniform float u_fadeWidth;
+        #ifdef FADE_TEXTURED
+        varying mediump vec2 v_texCoord;
+        uniform sampler2D CC_Texture0;
+        #endif
+
+        void main() {
+            float distanceToEdge = min(v_screenX - u_edges.x, u_edges.y - v_screenX);
+            float opacity = smoothstep(0.0, u_fadeWidth, distanceToEdge);
+            #ifdef FADE_TEXTURED
+            // textures are premultiplied, so scale every channel
+            gl_FragColor = texture2D(CC_Texture0, v_texCoord) * v_color * opacity;
+            #else
+            // color layers blend with SRC_ALPHA, so only the alpha fades
+            gl_FragColor = vec4(v_color.rgb, v_color.a * opacity);
+            #endif
+        }
+    )";
+
+    std::string prefix = textured ? "#define FADE_TEXTURED\n" : "";
+    auto vertexSource = prefix + vertex;
+    auto fragmentSource = prefix + fragment;
+
+    auto program = new CCGLProgram();
+    program->autorelease();
+    if (!program->initWithVertexShaderByteArray(vertexSource.c_str(), fragmentSource.c_str())) {
+        log::error("Fade shader failed to compile (textured={})", textured);
+        return nullptr;
+    }
+    program->addAttribute("a_position", kCCVertexAttrib_Position);
+    program->addAttribute("a_color", kCCVertexAttrib_Color);
+    if (textured) program->addAttribute("a_texCoord", kCCVertexAttrib_TexCoords);
+    if (!program->link()) {
+        log::error("Fade shader failed to link (textured={})", textured);
+        return nullptr;
+    }
+    program->updateUniforms();
+    program->use();
+    float toClip = 2.f / screenWidth;
+    program->setUniformLocationWith2f(program->getUniformLocationForName("u_edges"),
+        left * toClip - 1.f, right * toClip - 1.f);
+    program->setUniformLocationWith1f(program->getUniformLocationForName("u_fadeWidth"), fadeWidth * toClip);
+    return program;
+}
+
+void applyFade(CCNode* node, CCGLProgram* textured, CCGLProgram* colored) {
+    if (!node) return;
+
+    // labels (CCLabelBMFont) and NineSlice draw every child through their batch node's shader,
+    // so the batch node is what needs it; its children are all batched sprites
+    if (typeinfo_cast<CCSpriteBatchNode*>(node)) {
+        if (textured) node->setShaderProgram(textured);
+        return;
+    }
+
+    // NineSlice hides its batch node from getChildren(), so the recursion below never reaches it
+    if (auto nineSlice = typeinfo_cast<NineSlice*>(node)) {
+        if (auto batch = nineSlice->getBatchNode(); batch && textured) batch->setShaderProgram(textured);
+    }
+
+    if (typeinfo_cast<CCLayerColor*>(node)) {
+        if (colored) node->setShaderProgram(colored);
+    } else if (typeinfo_cast<CCSprite*>(node) || typeinfo_cast<CCParticleSystemQuad*>(node)) {
+        if (textured) node->setShaderProgram(textured);
+    }
+
+    for (auto child : CCArrayExt<CCNode*>(node->getChildren())) {
+        applyFade(child, textured, colored);
+    }
+}
+
+}
 
 // create / scene
 
@@ -491,10 +603,10 @@ void BetterGauntletSelectLayer::loadLevelsFinished(CCArray *levels, char const *
         if (!gauntletNode) continue;
 
         for (auto *child : CCArrayExt<CCNode *>(gauntletNode->getChildren())) {
-        if (auto menu = typeinfo_cast<CCMenu *>(child)) {
-            menu->setEnabled(false);
-            menu->setTouchEnabled(false);
-        }
+            if (auto menu = typeinfo_cast<CCMenu *>(child)) {
+                menu->setEnabled(false);
+                menu->setTouchEnabled(false);
+            }
         }
 
         auto btn = CCMenuItemSpriteExtra::create(
@@ -511,9 +623,9 @@ void BetterGauntletSelectLayer::loadLevelsFinished(CCArray *levels, char const *
         if (UnreleasedGauntlets::isUnreleased(static_cast<GauntletType>(pack->m_packID))) {
             btn->setEnabled(false);
 
-            if (auto pop = CCSprite::createWithSpriteFrameName("GR_errorPop_001.png"_spr)) {
+            if (auto pop = CCSprite::createWithSpriteFrameName("GR_errorPop_02_001.png"_spr)) {
                 pop->setID("unreleased-pop"_spr);
-                pop->setPosition({btn->getContentSize() - 10});
+                pop->setPosition({btn->getContentWidth() / 2, 83});
                 pop->setScale(0.75);
                 btn->addChild(pop, 10);
             }
@@ -535,6 +647,7 @@ void BetterGauntletSelectLayer::loadLevelsFinished(CCArray *levels, char const *
     m_customScrollLayer->getContentLayer()->setContentWidth(m_gauntletBtnContainer->getContentWidth());
 
     styleGauntletButtons();
+    applyEdgeFade(m_gauntletBtnContainer);
     loadScrollPos();
 
     if (m_showCustomList) {
@@ -673,8 +786,7 @@ void BetterGauntletSelectLayer::styleGauntletButtons() {
             GauntletNode::nameForType(static_cast<GauntletType>(pack->m_packID));
         std::transform(gauntletName.begin(), gauntletName.end(),
                         gauntletName.begin(), [](unsigned char c) {
-                        return c == ' ' ? '-'
-                                        : static_cast<char>(std::tolower(c));
+                        return c == ' ' ? '-' : static_cast<char>(std::tolower(c));
                         });
         }
 
@@ -687,8 +799,7 @@ void BetterGauntletSelectLayer::styleGauntletButtons() {
 void BetterGauntletSelectLayer::saveScrollPos() {
     if (m_customScrollLayer) {
         float max = m_customScrollLayer->getHorizontalMax();
-        if (max > 0)
-        m_scrollLocation = m_customScrollLayer->getScrollPoint().x;
+        if (max > 0) m_scrollLocation = m_customScrollLayer->getScrollPoint().x;
     }
 }
 
@@ -699,10 +810,7 @@ void BetterGauntletSelectLayer::loadScrollPos() {
 
     if (Mod::get()->getSettingValue<bool>("advscroll-pos-label") &&
         m_sliderLabel && m_customScrollLayer) {
-        m_sliderLabel->setString(
-            fmt::format("{:.4f} / {:.4f}", m_scrollLocation,
-                        m_customScrollLayer->getHorizontalMax())
-                .c_str());
+        m_sliderLabel->setString(fmt::format("{:.4f} / {:.4f}", m_scrollLocation, m_customScrollLayer->getHorizontalMax()).c_str());
     }
 }
 
@@ -1014,6 +1122,20 @@ void BetterGauntletSelectLayer::buildCustomList() {
     });
 }
 
+void BetterGauntletSelectLayer::applyEdgeFade(CCNode* listContent) {
+    if (!listContent) return;
+
+    if (!m_fadeCreated) {
+        m_fadeCreated = true;
+        auto winSize = CCDirector::sharedDirector()->getWinSize();
+        constexpr float FadeWidth = 50.f;
+        m_fadeTextured = createFade(true, 12.5, winSize.width, FadeWidth, winSize.width + 12.5);
+        m_fadeColored = createFade(false, 12.5, winSize.width, FadeWidth, winSize.width + 12.5);
+    }
+    // if a shader failed, applyFade leaves those nodes on their normal shader
+    applyFade(listContent, m_fadeTextured, m_fadeColored);
+}
+
 void BetterGauntletSelectLayer::populateCustomList(std::vector<CustomGauntletData> const &gauntlets) {
     auto winSize = CCDirector::sharedDirector()->getWinSize();
 
@@ -1071,6 +1193,7 @@ void BetterGauntletSelectLayer::populateCustomList(std::vector<CustomGauntletDat
     }
 
     container->updateLayout();
+    applyEdgeFade(container);
 
     auto scrollLayer = alpha::ui::AdvancedScrollLayer::create(container->getContentSize());
     scrollLayer->setHorizontalScroll(true);
@@ -1098,6 +1221,55 @@ void BetterGauntletSelectLayer::populateCustomList(std::vector<CustomGauntletDat
         this->addChild(scrollBar, 1);
         m_customGauntletScrollBar = scrollBar;
     }
+
+    // TEMP [FeaturedDebug]: remove once the featured visuals issue is found
+    {
+        int featuredCount = 0;
+        for (auto const& d : gauntlets) if (d.featured) featuredCount++;
+        log::info("[FeaturedDebug] populateCustomList: {} gauntlets, {} featured", gauntlets.size(), featuredCount);
+        for (auto const& d : gauntlets)
+            log::info("[FeaturedDebug]   id={} name='{}' featured={}", d.id, d.name, d.featured);
+    }
+    Ref<CCMenu> dbgContainer = container;
+    this->runAction(CCSequence::create(
+        CCDelayTime::create(1.0f),
+        CallFuncExt::create([dbgContainer] {
+            auto describe = [](char const* what, CCNode* n) {
+                if (!n) {
+                    log::info("[FeaturedDebug]     {}: MISSING", what);
+                    return;
+                }
+                auto world = n->convertToWorldSpace({0, 0});
+                bool chainVisible = true;
+                for (auto p = n; p; p = p->getParent()) if (!p->isVisible()) chainVisible = false;
+                GLubyte opacity = 255;
+                if (auto rgba = typeinfo_cast<CCRGBAProtocol*>(n)) opacity = rgba->getDisplayedOpacity();
+                log::info(
+                    "[FeaturedDebug]     {}: visible={} chainVisible={} z={} size=({}, {}) scale={} opacity={} world=({}, {}) parent={}",
+                    what, n->isVisible(), chainVisible, n->getZOrder(),
+                    n->getContentWidth(), n->getContentHeight(), n->getScale(), (int)opacity,
+                    world.x, world.y, n->getParent() ? std::string(n->getParent()->getID()) : std::string("<none>")
+                );
+            };
+            log::info("[FeaturedDebug] container children={} running={}", dbgContainer->getChildrenCount(), dbgContainer->isRunning());
+            for (auto node : CCArrayExt<CCNode*>(dbgContainer->getChildren())) {
+                auto glow = node->getChildByID("feature-glow"_spr);
+                auto stars = node->getChildByID("stars");
+                auto shine = node->getChildByIDRecursive("shine");
+                if (!glow && !stars && !shine) continue;
+                log::info("[FeaturedDebug]   node '{}' ({}) children={}", node->getID(), typeid(*node).name(), node->getChildrenCount());
+                describe("node", node);
+                describe("feature-glow", glow);
+                describe("stars", stars);
+                if (auto ps = typeinfo_cast<CCParticleSystem*>(stars))
+                    log::info("[FeaturedDebug]       stars particles={} active={}", ps->getParticleCount(), ps->isActive());
+                describe("shine", shine);
+                if (auto ps = typeinfo_cast<CCParticleSystem*>(shine))
+                    log::info("[FeaturedDebug]       shine particles={} active={}", ps->getParticleCount(), ps->isActive());
+            }
+        }),
+        nullptr
+    ));
 }
 
 constexpr int RequiredGauntletCount = 10;

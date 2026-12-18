@@ -27,7 +27,7 @@ $execute {
         "They can <cg>add</c>, <cj>edit</c>, and <cr>delete</c> gauntlets added by the mod. "
         "This does not apply to the <cy>Lost Gauntlets</c>, which are hosted exclusively by <co>RobTop</c>.", 
         [] (const Badge& badge) {
-            if (badge.modStatus == ModStatus::Regular) showBadge(badge, CCSprite::createWithSpriteFrameName("modBadge_01_001.png"));
+            if (badge.modStatus == ModStatus::Advisor) showBadge(badge, CCSprite::createWithSpriteFrameName("modBadge_01_001.png"));
         }
     );
 
@@ -53,7 +53,7 @@ $execute {
         "This user helps out with <cc>Better Gauntlets</c>' custom Gauntlets. "
         "They assist the <cj>Gauntlet Managers</c> but do not have full edit access themselves.",
         [] (const Badge& badge) {
-            if (badge.modStatus == ModStatus::Regular) showBadge(badge, CCSprite::createWithSpriteFrameName("modBadge_01_001.png"));
+            if (badge.modStatus == ModStatus::Advisor) showBadge(badge, CCSprite::createWithSpriteFrameName("modBadge_01_001.png"));
         }
     );
 
@@ -80,7 +80,7 @@ $execute {
         "the developer's <cp>Ko-fi</c> or (if you are in the Russian region) <co>Boosty</c>. "
         "If you would like this badge, consider <cd>donating</c> to the developer to keep <cg>server costs</c> steady!",
         [] (const Badge& badge) {
-            if (badge.modStatus == ModStatus::Regular) showBadge(badge, CCSprite::createWithSpriteFrameName("modBadge_01_001.png"));
+            if (badge.modStatus == ModStatus::Advisor) showBadge(badge, CCSprite::createWithSpriteFrameName("modBadge_01_001.png"));
         }
     );
 

@@ -1,25 +1,27 @@
 #include "PlayLayer.hpp"
-#include "../CurrencyRewardLayer/CurrencyRewardLayer.hpp"
 #include "../../Data/CustomGauntletManager.hpp"
+#include "../../Data/GauntletCurrencies.hpp"
 #include "../../Managers/StatsSyncManager.hpp"
 
 using namespace geode::prelude;
 
-void GRPlayLayer::levelComplete() {
-    PlayLayer::levelComplete();
+namespace {
 
-    if (m_isPracticeMode || !m_level) return;
+// returns the crystals granted for this completion, 0 if none
+int claimCrystalReward(PlayLayer* playLayer) {
+    if (playLayer->m_isPracticeMode || !playLayer->m_level) return 0;
 
-    int levelID = m_level->m_levelID.value();
+    int levelID = playLayer->m_level->m_levelID.value();
 
     // eligibility comes from saved progress (same rule as the island locks), not from how the level was opened,
     // so replays after exiting, vault entries etc. all count
     auto* manager = CustomGauntletManager::get();
-    if (!manager->isCustomGauntletLevel(levelID)) return;
-    if (manager->isLevelRewardClaimed(levelID)) return;
-    if (!manager->isLevelUnlocked(levelID)) return;
+    if (!manager->isCustomGauntletLevel(levelID)) return 0;
+    if (manager->isLevelRewardClaimed(levelID)) return 0;
+    if (!manager->isLevelUnlocked(levelID)) return 0;
 
-    int reward = CustomGauntletManager::crystalsForLevel(m_level);
+    int reward = CustomGauntletManager::crystalsForLevel(playLayer->m_level);
+    int previousTotal = manager->getCrystalTotal();
     manager->markLevelRewardClaimed(levelID);
     manager->addCrystals(reward);
 
@@ -27,7 +29,24 @@ void GRPlayLayer::levelComplete() {
     if (auto res = Mod::get()->saveData(); res.isErr()) {
         log::warn("Failed to save claimed level reward: {}", res.unwrapErr());
     }
-    GRCurrencyRewardLayer::queueCrystalReward(reward);
+
+    // shown by the Currency Reward API on the EndLevelLayer
+    gauntlet_currency::queueLevelCrystals(previousTotal, reward);
+    return reward;
+}
+
+}
+
+void GRPlayLayer::levelComplete() {
+    // queue before the original runs, so the currency is waiting when the EndLevelLayer is shown
+    int reward = claimCrystalReward(this);
+
+    PlayLayer::levelComplete();
+
+    if (reward <= 0) return;
+
+    int levelID = m_level->m_levelID.value();
+    auto* manager = CustomGauntletManager::get();
 
     StatsSyncManager::get()->sync(manager->getCrystalTotal(), manager->getCoinTotal());
 

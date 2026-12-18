@@ -187,5 +187,12 @@ std::string getGauntletVersion(GauntletType gauntletType) {
         case GauntletType::Utopia: {
             return version;
         }
+        case GauntletType::Duality: {
+            return version;
+        }
+        case GauntletType::Paradox: {
+            return version;
+        }
     }
+    return version;
 }

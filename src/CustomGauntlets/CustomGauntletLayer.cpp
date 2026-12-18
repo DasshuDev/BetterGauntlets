@@ -326,7 +326,7 @@ void CustomGauntletLayer::loadLevels() {
     }
     if (idList.empty()) return;
 
-    auto searchObj = GJSearchObject::create(SearchType::Type19, gd::string(idList));
+    auto searchObj = GJSearchObject::create(SearchType::Type19, std::string(idList));
     GameLevelManager::get()->getOnlineLevels(searchObj);
 }
 
@@ -346,7 +346,7 @@ void CustomGauntletLayer::loadLevelsFinished(CCArray* levels, char const*) {
             if ((int)obj->m_levelID == wantId) { found = obj; break; }
         }
         if (found) {
-            found->m_gauntletLevel2 = true;
+            found->m_gauntletLevelUnlocked = true;
             ordered->addObject(found);
         }
         else ordered->addObject(CCInteger::create(0));
@@ -819,7 +819,7 @@ void CustomGauntletLayer::gauntletVault(CCObject*) {
     }
     if (idList.empty()) return;
 
-    auto searchObject = GJSearchObject::create(SearchType::Type19, gd::string(idList));
+    auto searchObject = GJSearchObject::create(SearchType::Type19, std::string(idList));
     auto browserLayer = LevelBrowserLayer::create(searchObject);
 
     auto browserBG = static_cast<CCSprite*>(browserLayer->getChildByIDRecursive("background"));

@@ -185,5 +185,12 @@ std::string getGauntletDate(GauntletType gauntletType) {
         case GauntletType::Utopia: {
             return date;
         }
+        case GauntletType::Duality: {
+            return date;
+        }
+        case GauntletType::Paradox: {
+            return date;
+        }
     }
+    return date;
 }

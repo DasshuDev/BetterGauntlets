@@ -1,7 +1,7 @@
 #include "StatsSyncManager.hpp"
 #include "../APIs/StatsAPI.hpp"
 #include "../Data/CustomGauntletManager.hpp"
-#include <argon/argon.hpp>
+#include <dankmeme.argon/argon.hpp>
 
 StatsSyncManager* StatsSyncManager::get() {
     static StatsSyncManager instance;
@@ -34,7 +34,7 @@ void StatsSyncManager::sync(int crystals, int coins, SyncCallback callback) {
     bool glow  = gm->getPlayerGlow();
 
     m_argonHolder.spawn(
-        argon::startAuth(account),
+        argon::startAuth(),
         [this, accountId, username, crystals, coins, iconId, iconType, color1, color2, color3, glow, callback](Result<std::string> result) {
             if (!result.isOk()) {
                 auto err = result.unwrapErr();
@@ -82,7 +82,7 @@ void StatsSyncManager::completeGauntlet(int gauntletId, CompleteCallback callbac
     int accountId = account.accountId;
 
     m_completeArgonHolder.spawn(
-        argon::startAuth(account),
+        argon::startAuth(),
         [this, accountId, gauntletId, callback](Result<std::string> result) {
             if (!result.isOk()) {
                 auto err = result.unwrapErr();
@@ -123,7 +123,7 @@ void StatsSyncManager::completeLevel(int levelId, SyncCallback callback) {
     int accountId = account.accountId;
 
     m_completeLevelArgonHolder.spawn(
-        argon::startAuth(account),
+        argon::startAuth(),
         [this, accountId, levelId, callback](Result<std::string> result) {
             if (!result.isOk()) {
                 auto err = result.unwrapErr();
@@ -214,7 +214,7 @@ void StatsSyncManager::resetSelf(SyncCallback callback) {
     int accountId = account.accountId;
 
     m_resetArgonHolder.spawn(
-        argon::startAuth(account),
+        argon::startAuth(),
         [this, accountId, callback](Result<std::string> result) {
             if (!result.isOk()) {
                 auto err = result.unwrapErr();

@@ -1,7 +1,7 @@
 #include "GauntletManagerPopup.hpp"
 #include "GauntletCreatorPopup.hpp"
 #include "../Data/CustomGauntletData.hpp"
-#include <argon/argon.hpp>
+#include <dankmeme.argon/argon.hpp>
 
 static CustomGauntletData parseGauntletJson(matjson::Value const& g) {
     CustomGauntletData data;
@@ -150,7 +150,7 @@ void GauntletManagerPopup::startArgonAuth() {
     int accountID = account.accountId;
 
     m_argonHolder.spawn(
-        argon::startAuth(account),
+        argon::startAuth(),
            [this, accountID](Result<std::string> result) {
             m_loadingCircle->setVisible(false);
 
@@ -470,6 +470,7 @@ void GauntletManagerPopup::buildGauntletList() {
 
     auto scroll = ScrollLayer::create(m_listLayer->getContentSize(), true, true);
     scroll->m_contentLayer->addChild(m_gauntletList);
+    scroll->ignoreAnchorPointForPosition(true);
 
     m_listLayer->addChild(scroll);
 
@@ -567,7 +568,8 @@ static RowChrome buildRowChrome(
         160,
         {0, 0.5},
         7.5,
-        false
+        false,
+        0
     );
     descriptionArea->setAnchorPoint({0, 0});
     descriptionArea->setContentSize({180, 20});

@@ -119,7 +119,7 @@ bool GauntletCreatorPopup::init(
     descContainer->setID("description-container");
 
     m_descInput = TextInput::create(350, "Description", "chatFont.fnt");
-    m_descInput->setTextAlign(TextInputAlign::Left);
+    m_descInput->setAlignment(Label::Alignment::Left);
     m_descInput->setCommonFilter(CommonFilter::Any);
 
     auto descLabel = CCLabelBMFont::create("Description", "goldFont.fnt");
@@ -1087,14 +1087,14 @@ void GauntletCreatorPopup::onPickIcon(CCObject*) {
             dirs::getGameDir(),
             {{ "PNG Images", { "*.png" } }}
         }),
-        [this](geode::Result<std::optional<std::filesystem::path>> result) {
+        [this](file::PickResult result) {
             if (!result || !result.unwrap().has_value()) return;
             auto path = result.unwrap().value();
             m_pendingIconPath = path;
 
             queueInMainThread([this, path]() {
                 Notification::create(
-                    fmt::format("Icon selected: {}", path.filename().string()),
+                    fmt::format("Icon selected: {}", path.filename() ? path.filename()->string() : path.string()),
                     NotificationIcon::Success
                 )->show();
 
@@ -1273,7 +1273,7 @@ void GauntletCreatorPopup::onAddLevel(CCObject*) {
     auto glm = GameLevelManager::get();
     glm->m_levelManagerDelegate = this;
 
-    auto searchObj = GJSearchObject::create(SearchType::Type19, gd::string(idStr));
+    auto searchObj = GJSearchObject::create(SearchType::Type19, std::string(idStr));
     m_pendingSearchKey = searchObj->getKey();
     glm->getOnlineLevels(searchObj);
 }

@@ -19,7 +19,6 @@ struct LevelRewardEntry {
 
 class GauntletCreatorPopup :
     public PagedPopup,
-    public TextInputDelegate,
     public SelectArtDelegate,
     public LevelManagerDelegate,
     public UserInfoDelegate,
@@ -93,8 +92,8 @@ protected:
     ccColor3B m_selectedAccentColor2 = {255, 255, 255};
 
     // Async holders
-    async::TaskHolder<geode::Result<std::optional<std::filesystem::path>>> m_pickHolder;
-    std::optional<std::filesystem::path> m_pendingIconPath;
+    async::TaskHolder<file::PickResult> m_pickHolder;
+    std::optional<asp::fs::Path> m_pendingIconPath;
     async::TaskHolder<web::WebResponse> m_uploadHolder;
     async::TaskHolder<web::WebResponse> m_webIconHolder;
     std::array<async::TaskHolder<web::WebResponse>, 5> m_slotBgHolders;

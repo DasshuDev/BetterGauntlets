@@ -24,10 +24,8 @@ static std::unordered_map<int, bool> m_lastKnownGauntletCompletion;
 
 // Helpers
 
-inline void limitLabelWidth(CCLabelBMFont *label, float maxWidth,
-                            float originalScale = 1.0, float minScale = 0.5) {
-  if (!label)
-    return;
+inline void limitLabelWidth(CCLabelBMFont *label, float maxWidth, float originalScale = 1.0, float minScale = 0.5) {
+  if (!label) return;
   float contentWidth = label->getContentSize().width * originalScale;
   if (contentWidth > maxWidth) {
     float newScale = maxWidth / label->getContentSize().width;
@@ -42,8 +40,7 @@ inline void limitLabelWidth(CCLabelBMFont *label, float maxWidth,
 
 CCScene *BetterGauntletLayer::scene(GauntletType type) {
   auto layer = BetterGauntletLayer::create(type);
-  if (!layer)
-    return nullptr;
+  if (!layer) return nullptr;
   auto sc = CCScene::create();
   sc->addChild(layer);
   return sc;
@@ -74,157 +71,151 @@ BetterGauntletLayer::~BetterGauntletLayer() {
 // init
 
 bool BetterGauntletLayer::init(GauntletType type) {
-  if (!CCLayer::init())
-    return false;
+    if (!CCLayer::init()) return false;
 
-  m_gauntletType = type;
-  setKeypadEnabled(true);
-  setKeyboardEnabled(true);
+    m_gauntletType = type;
+    setKeypadEnabled(true);
+    setKeyboardEnabled(true);
 
-  log::debug("BetterGauntletLayer opened for Gauntlet #{}",
-             static_cast<int>(m_gauntletType));
+    log::debug("BetterGauntletLayer opened for Gauntlet #{}", static_cast<int>(m_gauntletType));
 
-  CCDirector *director = CCDirector::sharedDirector();
-  CCSize winSize = director->getWinSize();
+    CCDirector *director = CCDirector::sharedDirector();
+    CCSize winSize = director->getWinSize();
 
-  // Preload the gauntlet sprite sheet (vanilla loads this in its own init)
-  CCSpriteFrameCache::sharedSpriteFrameCache()->addSpriteFramesWithFile(
-      "GauntletSheet.plist");
+    // Preload the gauntlet sprite sheet (vanilla loads this in its own init)
+    CCSpriteFrameCache::sharedSpriteFrameCache()->addSpriteFramesWithFile( "GauntletSheet.plist");
 
-  // Background
-  m_backgroundSprite = CCSprite::create("game_bg_01_001.png");
-  if (m_backgroundSprite) {
-    m_backgroundSprite->setID("background");
-    m_backgroundSprite->setColor(ccc3(34, 34, 34));
-    m_backgroundSprite->setZOrder(-99);
-    m_backgroundSprite->setPosition({0, 0});
-    m_backgroundSprite->setAnchorPoint({0, 0});
-    float scaleX = winSize.width / m_backgroundSprite->getContentWidth();
-    float scaleY = winSize.height / m_backgroundSprite->getContentHeight();
-    m_backgroundSprite->setScale(std::max(scaleX, scaleY));
-    this->addChild(m_backgroundSprite);
-  }
+    // Background
+    m_backgroundSprite = CCSprite::create("game_bg_01_001.png");
+    if (m_backgroundSprite) {
+        m_backgroundSprite->setID("background");
+        m_backgroundSprite->setColor(ccc3(34, 34, 34));
+        m_backgroundSprite->setZOrder(-99);
+        m_backgroundSprite->setPosition({0, 0});
+        m_backgroundSprite->setAnchorPoint({0, 0});
+        float scaleX = winSize.width / m_backgroundSprite->getContentWidth();
+        float scaleY = winSize.height / m_backgroundSprite->getContentHeight();
+        m_backgroundSprite->setScale(std::max(scaleX, scaleY));
+        this->addChild(m_backgroundSprite);
+    }
 
-  // Title
-  std::string gauntletName = GauntletNode::nameForType(m_gauntletType);
-  std::string titleStr = "The " + gauntletName + " Gauntlet";
+    // Title
+    std::string gauntletName = GauntletNode::nameForType(m_gauntletType);
+    std::string titleStr = "The " + gauntletName + " Gauntlet";
 
-  auto shadowText =
-      CCLabelBMFont::create(titleStr.c_str(), "GR_OxygeneFontOutline.fnt"_spr);
-  shadowText->setID("title");
-  shadowText->setColor(ccc3(0, 0, 0));
-  shadowText->setScale(0.750);
-  shadowText->setOpacity(100);
-  shadowText->setPosition(
-      ccp(winSize.width / 2 + 1, director->getScreenTop() - 32.5));
-  this->addChild(shadowText, 0);
+    auto shadowText = CCLabelBMFont::create(titleStr.c_str(), "GR_OxygeneFontOutline.fnt"_spr);
+    shadowText->setID("title");
+    shadowText->setColor(ccc3(0, 0, 0));
+    shadowText->setScale(0.750);
+    shadowText->setOpacity(100);
+    shadowText->setPosition(ccp(winSize.width / 2 + 1, director->getScreenTop() - 32.5));
+    this->addChild(shadowText, 0);
 
-  auto titleText =
-      CCLabelBMFont::create(titleStr.c_str(), "GR_OxygeneFont.fnt"_spr);
-  titleText->setID("title-shadow");
-  titleText->setColor(ccc3(255, 255, 255));
-  titleText->setScale(0.750);
-  titleText->setPosition(ccp(winSize.width / 2, director->getScreenTop() - 30));
-  this->addChild(titleText, 1);
+    auto titleText = CCLabelBMFont::create(titleStr.c_str(), "GR_OxygeneFont.fnt"_spr);
+    titleText->setID("title-shadow");
+    titleText->setColor(ccc3(255, 255, 255));
+    titleText->setScale(0.750);
+    titleText->setPosition(ccp(winSize.width / 2, director->getScreenTop() - 30));
+    this->addChild(titleText, 1);
 
-  // Floor line
-  CCSprite *floorLine =
-      CCSprite::createWithSpriteFrameName("floorLine_001.png");
-  if (floorLine) {
-    floorLine->setID("floor-line");
-    floorLine->setPosition({winSize.width / 2, titleText->getPositionY() - 25});
-    floorLine->setScaleX(.85);
-    floorLine->setOpacity(100);
-    this->addChild(floorLine);
-  }
+    // Floor line
+    CCSprite *floorLine = CCSprite::createWithSpriteFrameName("floorLine_001.png");
+    if (floorLine) {
+      floorLine->setID("floor-line");
+      floorLine->setPosition({winSize.width / 2, titleText->getPositionY() - 25});
+      floorLine->setScaleX(.85);
+      floorLine->setOpacity(100);
+      this->addChild(floorLine);
+    }
 
-  // Exit menu
-  auto backMenu = CCMenu::create();
-  backMenu->setID("exit-menu");
-  backMenu->setPosition(24, director->getScreenTop() - 23);
-  backMenu->setContentWidth(32.5);
-  backMenu->setContentHeight(125);
-  this->addChild(backMenu, 5);
+    // Exit menu
+    auto backMenu = CCMenu::create();
+    backMenu->setID("exit-menu");
+    backMenu->setPosition(24, director->getScreenTop() - 23);
+    backMenu->setContentWidth(32.5);
+    backMenu->setContentHeight(125);
+    this->addChild(backMenu, 5);
 
-  auto backSpr = CCSprite::createWithSpriteFrameName("GJ_arrow_01_001.png");
-  auto backBtn = CCMenuItemSpriteExtra::create(
-      backSpr, this, menu_selector(BetterGauntletLayer::onBack));
-  backMenu->addChild(backBtn);
+    auto backSpr = CCSprite::createWithSpriteFrameName("GJ_arrow_01_001.png");
+    auto backBtn = CCMenuItemSpriteExtra::create(
+        backSpr,
+        this,
+        menu_selector(BetterGauntletLayer::onBack));
+    backMenu->addChild(backBtn);
 
-  // Loading spinner
-  auto loadCircle = CCSprite::create("loadingCircle.png");
-  loadCircle->setBlendFunc({GL_SRC_ALPHA, GL_ONE});
-  loadCircle->runAction(
-      CCRepeatForever::create(CCRotateBy::create(1.0f, 360.0f)));
-  loadCircle->setID("loading-circle");
-  loadCircle->setPosition(winSize / 2);
-  this->addChild(loadCircle, 10);
+    // Loading spinner
+    auto loadCircle = CCSprite::create("loadingCircle.png");
+    loadCircle->setBlendFunc({GL_SRC_ALPHA, GL_ONE});
+    loadCircle->runAction(CCRepeatForever::create(CCRotateBy::create(1.0f, 360.0f)));
+    loadCircle->setID("loading-circle");
+    loadCircle->setPosition(winSize / 2);
+    this->addChild(loadCircle, 10);
 
-  // Apply per-gauntlet theme
-  switch (m_gauntletType) {
-  default:                          editGauntletFallback();     break;
-  case GauntletType::Fire:          editFireGauntlet();         break;
-  case GauntletType::Ice:           editIceGauntlet();          break;
-  case GauntletType::Poison:        editPoisonGauntlet();       break;
-  case GauntletType::Shadow:        editShadowGauntlet();       break;
-  case GauntletType::Lava:          editLavaGauntlet();         break;
-  case GauntletType::Bonus:         editBonusGauntlet();        break;
-  case GauntletType::Chaos:         editChaosGauntlet();        break;
-  case GauntletType::Demon:         editDemonGauntlet();        break;
-  case GauntletType::Time:          editTimeGauntlet();         break;
-  case GauntletType::Crystal:       editCrystalGauntlet();      break;
-  case GauntletType::Magic:         editMagicGauntlet();        break;
-  case GauntletType::Spike:         editSpikeGauntlet();        break;
-  case GauntletType::Monster:       editMonsterGauntlet();      break;
-  case GauntletType::Doom:          editDoomGauntlet();         break;
-  case GauntletType::Death:         editDeathGauntlet();        break;
-  case GauntletType::Forest:        editForestGauntlet();       break;
-  case GauntletType::Rune:          editRuneGauntlet();         break;
-  case GauntletType::Force:         editForceGauntlet();        break;
-  case GauntletType::Spooky:        editSpookyGauntlet();       break;
-  case GauntletType::Dragon:        editDragonGauntlet();       break;
-  case GauntletType::Water:         editWaterGauntlet();        break;
-  case GauntletType::Haunted:       editHauntedGauntlet();      break;
-  case GauntletType::Acid:          editAcidGauntlet();         break;
-  case GauntletType::Witch:         editWitchGauntlet();        break;
-  case GauntletType::Power:         editPowerGauntlet();        break;
-  case GauntletType::Potion:        editPotionGauntlet();       break;
-  case GauntletType::Snake:         editSnakeGauntlet();        break;
-  case GauntletType::Toxic:         editToxicGauntlet();        break;
-  case GauntletType::Halloween:     editHalloweenGauntlet();    break;
-  case GauntletType::Treasure:      editTreasureGauntlet();     break;
-  case GauntletType::Ghost:         editGhostGauntlet();        break;
-  case GauntletType::Spider:        editSpiderGauntlet();       break;
-  case GauntletType::Gem:           editGemGauntlet();          break;
-  case GauntletType::Inferno:       editInfernoGauntlet();      break;
-  case GauntletType::Portal:        editPortalGauntlet();       break;
-  case GauntletType::Strange:       editStrangeGauntlet();      break;
-  case GauntletType::Fantasy:       editFantasyGauntlet();      break;
-  case GauntletType::Christmas:     editChristmasGauntlet();    break;
-  case GauntletType::Surprise:      editSurpriseGauntlet();     break;
-  case GauntletType::Mystery:       editMysteryGauntlet();      break;
-  case GauntletType::Cursed:        editCursedGauntlet();       break;
-  case GauntletType::Cyborg:        editCyborgGauntlet();       break;
-  case GauntletType::Castle:        editCastleGauntlet();       break;
-  case GauntletType::Grave:         editGraveGauntlet();        break;
-  case GauntletType::Temple:        editTempleGauntlet();       break;
-  case GauntletType::World:         editWorldGauntlet();        break;
-  case GauntletType::Galaxy:        editGalaxyGauntlet();       break;
-  case GauntletType::Universe:      editUniverseGauntlet();     break;
-  case GauntletType::Discord:       editDiscordGauntlet();      break;
-  case GauntletType::Split:         editSplitGauntlet();        break;
-  case GauntletType::NCS:           editNCSGauntlet1();         break;
-  case GauntletType::NCS2:          editNCSGauntlet2();         break;
-  case GauntletType::Space:         editSpaceGauntlet();        break;
-  case GauntletType::Cosmos:        editCosmosGauntlet();       break;
-  case GauntletType::Random:        editRandomGauntlet();       break;
-  case GauntletType::Chance:        editChanceGauntlet();       break;
-  case GauntletType::Love:          editLoveGauntlet();         break;
-  case GauntletType::Cinema:        editCinemaGauntlet();       break;
-  case GauntletType::Future:        editFutureGauntlet();       break;
-  case GauntletType::Utopia:        editUtopiaGauntlet();       break;
-  // case GauntletType::Duality:       editFutureGauntlet();       break;
-  // case GauntletType::Paradox:       editUtopiaGauntlet();       break;
+    // Apply per-gauntlet theme
+    switch (m_gauntletType) {
+    default:                          editGauntletFallback();     break;
+    case GauntletType::Fire:          editFireGauntlet();         break;
+    case GauntletType::Ice:           editIceGauntlet();          break;
+    case GauntletType::Poison:        editPoisonGauntlet();       break;
+    case GauntletType::Shadow:        editShadowGauntlet();       break;
+    case GauntletType::Lava:          editLavaGauntlet();         break;
+    case GauntletType::Bonus:         editBonusGauntlet();        break;
+    case GauntletType::Chaos:         editChaosGauntlet();        break;
+    case GauntletType::Demon:         editDemonGauntlet();        break;
+    case GauntletType::Time:          editTimeGauntlet();         break;
+    case GauntletType::Crystal:       editCrystalGauntlet();      break;
+    case GauntletType::Magic:         editMagicGauntlet();        break;
+    case GauntletType::Spike:         editSpikeGauntlet();        break;
+    case GauntletType::Monster:       editMonsterGauntlet();      break;
+    case GauntletType::Doom:          editDoomGauntlet();         break;
+    case GauntletType::Death:         editDeathGauntlet();        break;
+    case GauntletType::Forest:        editForestGauntlet();       break;
+    case GauntletType::Rune:          editRuneGauntlet();         break;
+    case GauntletType::Force:         editForceGauntlet();        break;
+    case GauntletType::Spooky:        editSpookyGauntlet();       break;
+    case GauntletType::Dragon:        editDragonGauntlet();       break;
+    case GauntletType::Water:         editWaterGauntlet();        break;
+    case GauntletType::Haunted:       editHauntedGauntlet();      break;
+    case GauntletType::Acid:          editAcidGauntlet();         break;
+    case GauntletType::Witch:         editWitchGauntlet();        break;
+    case GauntletType::Power:         editPowerGauntlet();        break;
+    case GauntletType::Potion:        editPotionGauntlet();       break;
+    case GauntletType::Snake:         editSnakeGauntlet();        break;
+    case GauntletType::Toxic:         editToxicGauntlet();        break;
+    case GauntletType::Halloween:     editHalloweenGauntlet();    break;
+    case GauntletType::Treasure:      editTreasureGauntlet();     break;
+    case GauntletType::Ghost:         editGhostGauntlet();        break;
+    case GauntletType::Spider:        editSpiderGauntlet();       break;
+    case GauntletType::Gem:           editGemGauntlet();          break;
+    case GauntletType::Inferno:       editInfernoGauntlet();      break;
+    case GauntletType::Portal:        editPortalGauntlet();       break;
+    case GauntletType::Strange:       editStrangeGauntlet();      break;
+    case GauntletType::Fantasy:       editFantasyGauntlet();      break;
+    case GauntletType::Christmas:     editChristmasGauntlet();    break;
+    case GauntletType::Surprise:      editSurpriseGauntlet();     break;
+    case GauntletType::Mystery:       editMysteryGauntlet();      break;
+    case GauntletType::Cursed:        editCursedGauntlet();       break;
+    case GauntletType::Cyborg:        editCyborgGauntlet();       break;
+    case GauntletType::Castle:        editCastleGauntlet();       break;
+    case GauntletType::Grave:         editGraveGauntlet();        break;
+    case GauntletType::Temple:        editTempleGauntlet();       break;
+    case GauntletType::World:         editWorldGauntlet();        break;
+    case GauntletType::Galaxy:        editGalaxyGauntlet();       break;
+    case GauntletType::Universe:      editUniverseGauntlet();     break;
+    case GauntletType::Discord:       editDiscordGauntlet();      break;
+    case GauntletType::Split:         editSplitGauntlet();        break;
+    case GauntletType::NCS:           editNCSGauntlet1();         break;
+    case GauntletType::NCS2:          editNCSGauntlet2();         break;
+    case GauntletType::Space:         editSpaceGauntlet();        break;
+    case GauntletType::Cosmos:        editCosmosGauntlet();       break;
+    case GauntletType::Random:        editRandomGauntlet();       break;
+    case GauntletType::Chance:        editChanceGauntlet();       break;
+    case GauntletType::Love:          editLoveGauntlet();         break;
+    case GauntletType::Cinema:        editCinemaGauntlet();       break;
+    case GauntletType::Future:        editFutureGauntlet();       break;
+    case GauntletType::Utopia:        editUtopiaGauntlet();       break;
+    // case GauntletType::Duality:       editFutureGauntlet();       break;
+    // case GauntletType::Paradox:       editUtopiaGauntlet();       break;
   }
 
   // Fetch levels from RobTop servers
@@ -329,8 +320,8 @@ void BetterGauntletLayer::editGauntlets() {
     bool hasCompletedLevel =
         GameStatsManager::sharedState()->hasCompletedLevel(levelNode);
     int id = levelNode->m_levelID.value();
-    gd::string name = levelNode->m_levelName;
-    gd::string user = levelNode->m_creatorName;
+    std::string name = levelNode->m_levelName;
+    std::string user = levelNode->m_creatorName;
 
     GJGameLevel *savedLevel =
         GameLevelManager::sharedState()->getSavedGauntletLevel(id);

@@ -185,5 +185,12 @@ std::string getGauntletInfo(GauntletType gauntletType) {
         case GauntletType::Utopia: {
             return desc;
         }
+        case GauntletType::Duality: {
+            return desc;
+        }
+        case GauntletType::Paradox: {
+            return desc;
+        }
     }
+    return desc;
 }

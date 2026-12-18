@@ -61,7 +61,7 @@ class $modify(GauntletLevelInfoLayer, LevelInfoLayer) {
                      level->m_levelID.value());
 
     if (isCustomGauntletLevel) {
-      level->m_gauntletLevel2 = true;
+      level->m_gauntletLevelUnlocked = true;
     }
 
     if (!LevelInfoLayer::init(level, challenge))

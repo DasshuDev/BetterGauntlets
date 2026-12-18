@@ -63,6 +63,7 @@ protected:
   // Custom gauntlets
   void buildCustomList();
   void populateCustomList(std::vector<CustomGauntletData> const &gauntlets);
+  void applyEdgeFade(CCNode* listContent);
   void checkManagerStatus();
   bool isCustomListUnlocked();
   int completedGauntlets();
@@ -83,6 +84,10 @@ protected:
   alpha::ui::AdvancedScrollLayer *m_customGauntletScrollLayer = nullptr;
   alpha::ui::AdvancedScrollBar *m_customGauntletScrollBar = nullptr;
   CCNode *m_customListLoadingCircle = nullptr;
+  // edge fade shared by both gauntlet lists, created on first use
+  Ref<CCGLProgram> m_fadeTextured;
+  Ref<CCGLProgram> m_fadeColored;
+  bool m_fadeCreated = false;
 
   CCMenuItemSpriteExtra *m_managerButton = nullptr;
 

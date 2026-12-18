@@ -100,7 +100,7 @@ web::WebFuture GauntletManagerAPI::setFeatured(int id) {
         .send("PATCH", baseURL() + fmt::format("/manage?id={}", id));
 }
 
-web::WebFuture GauntletManagerAPI::uploadIcon(std::filesystem::path const& path) {
+web::WebFuture GauntletManagerAPI::uploadIcon(asp::fs::Path const& path) {
     auto result = file::readBinary(path);
     if (!result) {
         log::error("uploadIcon: failed to read file: {}", result.unwrapErr());
@@ -112,7 +112,7 @@ web::WebFuture GauntletManagerAPI::uploadIcon(std::filesystem::path const& path)
     return web::WebRequest()
         .header("Authorization",  "Bearer " + m_token)
         .header("Content-Type",   "image/png")
-        .header("x-filename",     path.filename().string())
+        .header("x-filename",     path.filename() ? path.filename()->string() : std::string("icon.png"))
         .header("x-account-id",   std::to_string(GJAccountManager::get()->m_accountID))
         .body(std::move(bytes))
         .post(baseURL() + "/upload");

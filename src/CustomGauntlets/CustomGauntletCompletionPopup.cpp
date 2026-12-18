@@ -7,12 +7,85 @@
 #include <Geode/binding/RewardUnlockLayer.hpp>
 #include <Geode/binding/RewardsPage.hpp>
 #include <Geode/modify/GJChestSprite.hpp>
-#include "../Hooks/CurrencyRewardLayer/CurrencyRewardLayer.hpp"
+#include <Geode/modify/RewardUnlockLayer.hpp>
 #include "../Data/CustomGauntletManager.hpp"
+#include "../Data/GauntletCurrencies.hpp"
 
 namespace {
     Ref<GJChestSprite> activeChestSprite;
+
+    // the chest opened by the completion popup, and the coins it shows
+    Ref<RewardUnlockLayer> activeUnlockLayer;
+    int activeRewardCoins = 0;
+
+    // same 24px target the old CurrencyRewardLayer restyle used for the reveal icons
+    void fitSprite(CCSprite* sprite, float targetSize = 24.f) {
+        float maxDim = std::max(sprite->getContentWidth(), sprite->getContentHeight());
+        if (maxDim > 0.f) sprite->setScale(targetSize / maxDim);
+    }
+
+    // icon + count that rises in above the opened chest, standing in for the vanilla item reveal
+    void addRevealItem(CCNode* parent, char const* spriteFile, int count, CCPoint position, float delay) {
+        auto icon = CCSprite::create(spriteFile);
+        if (!icon) return;
+        fitSprite(icon);
+        icon->setPosition(position);
+        icon->setOpacity(0);
+        parent->addChild(icon, 20);
+
+        auto label = CCLabelBMFont::create(fmt::format("x{}", count).c_str(), "bigFont.fnt");
+        label->setScale(0.45f);
+        label->setPosition({position.x, position.y - 20.f});
+        label->setOpacity(0);
+        parent->addChild(label, 20);
+
+        for (CCNode* node : {static_cast<CCNode*>(icon), static_cast<CCNode*>(label)}) {
+            node->setPositionY(node->getPositionY() - 15.f);
+            node->runAction(CCSequence::create(
+                CCDelayTime::create(delay),
+                CCSpawn::create(
+                    CCFadeIn::create(0.25f),
+                    CCEaseExponentialOut::create(CCMoveBy::create(0.5f, {0, 15.f})),
+                    nullptr
+                ),
+                nullptr
+            ));
+        }
+    }
 }
+
+class $modify(CGCPRewardUnlockLayer, RewardUnlockLayer) {
+    void playRewardEffect() {
+        RewardUnlockLayer::playRewardEffect();
+        if (this != activeUnlockLayer || activeRewardCoins <= 0) return;
+
+        CCPoint chestWorld = CCDirector::get()->getWinSize() / 2;
+        if (m_chestSprite && m_chestSprite->getParent()) {
+            chestWorld = m_chestSprite->getParent()->convertToWorldSpace(m_chestSprite->getPosition());
+        }
+
+        if (m_mainLayer) {
+            auto chestLocal = m_mainLayer->convertToNodeSpace(chestWorld);
+            addRevealItem(m_mainLayer, "GR_gauntletCoin_001.png"_spr, activeRewardCoins, {chestLocal.x - 45.f, chestLocal.y + 65.f}, 0.45f);
+            addRevealItem(m_mainLayer, "GR_crystal_001.png"_spr, activeRewardCoins, {chestLocal.x + 45.f, chestLocal.y + 65.f}, 0.65f);
+        }
+
+        // the reward item carries no vanilla currency; if the game made no reward layer for it,
+        // the coins are still queued, so show them on a layer of their own
+        Ref<RewardUnlockLayer> self = this;
+        this->runAction(CCSequence::create(
+            CCDelayTime::create(1.f),
+            CallFuncExt::create([self, chestWorld] {
+                if (self != activeUnlockLayer) return;
+                if (gauntlet_currency::chestRewardPending()) {
+                    log::debug("Chest opened without a reward layer, showing the coins on their own");
+                    gauntlet_currency::showPendingChestReward(chestWorld);
+                }
+            }),
+            nullptr
+        ));
+    }
+};
 
 class $modify(CGCPChestSprite, GJChestSprite) {
     void switchToState(ChestSpriteState state, bool noGlow) {
@@ -199,7 +272,6 @@ namespace {
 
     void restyleRewardUnlockLayer(RewardUnlockLayer* unlockLayer) {
         activeChestSprite = unlockLayer->m_chestSprite;
-        GRCurrencyRewardLayer::setGauntletRewardStylingActive(true);
 
         if (auto bg = findScale9Sprite(unlockLayer)) {
             bg->setVisible(false);
@@ -217,7 +289,10 @@ namespace {
 void CustomGauntletCompletionPopup::onClose(CCObject* sender) {
     restoreVanillaChestFrames();
     activeChestSprite = nullptr;
-    GRCurrencyRewardLayer::setGauntletRewardStylingActive(false);
+    activeUnlockLayer = nullptr;
+    activeRewardCoins = 0;
+    // closed before the chest was opened: don't let the coins show up on some later reward layer
+    gauntlet_currency::clearChestReward();
     Popup::onClose(sender);
 }
 
@@ -257,11 +332,12 @@ bool CustomGauntletCompletionPopup::init(CustomGauntletData const& data, int rew
         );
     }
 
+    // drives the chest opening only: it carries no vanilla currency, the coins and crystals
+    // are queued through the Currency Reward API when the chest is shown
     Ref<GJRewardItem> reward;
-    int coins = rewardCoins;
     if (rewardCoins > 0) {
         reward = GJRewardItem::createSpecial(
-            static_cast<GJRewardType>(0), coins * 3, coins,
+            static_cast<GJRewardType>(0), 0, 0,
             static_cast<SpecialRewardItem>(0), 0,
             static_cast<SpecialRewardItem>(0), 0,
             0, 0
@@ -437,19 +513,19 @@ bool CustomGauntletCompletionPopup::init(CustomGauntletData const& data, int rew
                 CCDelayTime::create(6.5),
                 CallFuncExt::create([this, reward, rewardCoins] {
 
+                    gauntlet_currency::queueChestReward(rewardCoins);
+
                     auto rewardsPage = RewardsPage::create();
-
                     auto unlockLayer = RewardUnlockLayer::create(2, rewardsPage);
-                    if (!unlockLayer) {
+                    if (!unlockLayer || !unlockLayer->showCollectReward(reward)) {
+                        // no chest, but still show what was earned
+                        log::warn("Could not show the gauntlet chest, showing the reward on its own");
+                        gauntlet_currency::showPendingChestReward(CCDirector::get()->getWinSize() / 2);
                         return;
                     }
 
-                    if (!unlockLayer->showCollectReward(reward)) {
-                        return;
-                    }
-
-                    // real coin count to display, since the reward item above is fabricated just to drive the reveal
-                    GRCurrencyRewardLayer::setGauntletRewardCoins(rewardCoins);
+                    activeUnlockLayer = unlockLayer;
+                    activeRewardCoins = rewardCoins;
                     restyleRewardUnlockLayer(unlockLayer);
 
                     if (auto innerLayer = unlockLayer->getChildByIndex(0)) {

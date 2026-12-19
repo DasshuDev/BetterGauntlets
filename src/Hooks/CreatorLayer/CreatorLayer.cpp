@@ -11,7 +11,6 @@ bool BGCreatorLayer::init() {
             this->getChildByIDRecursive("gauntlets-button")
         );
 
-        // auto newSprite = CCSprite::create("GR_gauntletBtn_001.png"_spr);
         auto newSprite = CategoryButtonSprite::createWithSprite(
             "GR_gauntletBtn_02_001.png"_spr,
             1,
